@@ -1,299 +1,138 @@
-package com.optimapc.stickerstudio
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#051024"
+    android:fillViewport="true">
 
-import android.content.Intent
-import android.graphics.Color
-import android.net.Uri
-import android.os.Bundle
-import android.view.View
-import android.widget.Button
-import android.widget.EditText
-import android.widget.RadioButton
-import android.widget.RadioGroup
-import android.widget.TextView
-import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.FileProvider
-import okhttp3.Call
-import okhttp3.Callback
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.MultipartBody
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.asRequestBody
-import okhttp3.Response
-import org.json.JSONObject
-import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
-import java.util.concurrent.TimeUnit
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="22dp">
 
-class MainActivity : AppCompatActivity() {
+        <TextView
+            android:id="@+id/tvTitulo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:text="Elegir archivo de video a convertir a sticker con audio"
+            android:textColor="#FFFFFF"
+            android:textSize="21sp"
+            android:textStyle="bold" />
 
-    private lateinit var etServerUrl: EditText
-    private lateinit var btnElegirVideo: Button
-    private lateinit var tvArchivoSeleccionado: TextView
-    private lateinit var rgModoAudio: RadioGroup
-    private lateinit var rbConAudio: RadioButton
-    private lateinit var rbSinAudio: RadioButton
-    private lateinit var btnConvertir: Button
-    private lateinit var tvEstado: TextView
-    private lateinit var btnCompartirSticker: Button
-    private lateinit var btnCompartirAudio: Button
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Dirección del servidor (IP / URL):"
+            android:textColor="#93C5FD"
+            android:textSize="13sp" />
 
-    private var videoUri: Uri? = null
-    private var webpFile: File? = null
-    private var mp3File: File? = null
+        <EditText
+            android:id="@+id/etServerUrl"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="6dp"
+            android:background="#0B1E40"
+            android:hint="http://100.98.101.6:3000/procesar"
+            android:inputType="textUri"
+            android:paddingHorizontal="12dp"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#64748B"
+            android:textSize="14sp" />
 
-    private val defaultServerUrl = "http://100.98.101.6:3000/procesar"
-    private val claveSecreta = "123456789"
-    private val prefsName = "StickerStudioPrefs"
-    private val keyServerUrl = "server_url"
+        <Button
+            android:id="@+id/btnElegirVideo"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="20dp"
+            android:backgroundTint="#1D4ED8"
+            android:text="Elegir archivo de video"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(60, TimeUnit.SECONDS)
-        .writeTimeout(120, TimeUnit.SECONDS)
-        .readTimeout(120, TimeUnit.SECONDS)
-        .build()
+        <TextView
+            android:id="@+id/tvArchivoSeleccionado"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:text="Ningún video seleccionado"
+            android:textColor="#BFDBFE"
+            android:textSize="14sp" />
 
-    private val pickVideoLauncher = registerForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            videoUri = uri
-            tvArchivoSeleccionado.text = "Video listo para enviar"
-            tvArchivoSeleccionado.setTextColor(Color.parseColor("#E2E8F0"))
-            btnConvertir.isEnabled = true
-            ocultarBotonesCompartir()
-            tvEstado.text = "Estado: video seleccionado"
-            tvEstado.setTextColor(Color.parseColor("#93C5FD"))
-        }
-    }
+        <RadioGroup
+            android:id="@+id/rgModoAudio"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:gravity="center"
+            android:orientation="horizontal">
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+            <RadioButton
+                android:id="@+id/rbConAudio"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="24dp"
+                android:buttonTint="#60A5FA"
+                android:checked="true"
+                android:text="Con audio"
+                android:textColor="#FFFFFF" />
 
-        etServerUrl = findViewById(R.id.etServerUrl)
-        btnElegirVideo = findViewById(R.id.btnElegirVideo)
-        tvArchivoSeleccionado = findViewById(R.id.tvArchivoSeleccionado)
-        rgModoAudio = findViewById(R.id.rgModoAudio)
-        rbConAudio = findViewById(R.id.rbConAudio)
-        rbSinAudio = findViewById(R.id.rbSinAudio)
-        btnConvertir = findViewById(R.id.btnConvertir)
-        tvEstado = findViewById(R.id.tvEstado)
-        btnCompartirSticker = findViewById(R.id.btnCompartirSticker)
-        btnCompartirAudio = findViewById(R.id.btnCompartirAudio)
+            <RadioButton
+                android:id="@+id/rbSinAudio"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:buttonTint="#60A5FA"
+                android:text="Sin audio"
+                android:textColor="#FFFFFF" />
+        </RadioGroup>
 
-        val prefs = getSharedPreferences(prefsName, MODE_PRIVATE)
-        val savedUrl = prefs.getString(keyServerUrl, defaultServerUrl) ?: defaultServerUrl
-        etServerUrl.setText(savedUrl)
+        <Button
+            android:id="@+id/btnConvertir"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="20dp"
+            android:backgroundTint="#2563EB"
+            android:enabled="false"
+            android:text="Empezar conversión"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
-        btnElegirVideo.setOnClickListener {
-            guardarUrlActual()
-            pickVideoLauncher.launch("video/*")
-        }
+        <TextView
+            android:id="@+id/tvEstado"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:gravity="center"
+            android:text="Selecciona un video para comenzar."
+            android:textColor="#DBEAFE"
+            android:textSize="14sp" />
 
-        btnConvertir.setOnClickListener {
-            val uri = videoUri
-            if (uri == null) {
-                Toast.makeText(this, "Selecciona un video primero", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
+        <Button
+            android:id="@+id/btnCompartirSticker"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="16dp"
+            android:backgroundTint="#0F766E"
+            android:text="Compartir sticker (.webp)"
+            android:textColor="#FFFFFF"
+            android:visibility="gone" />
 
-            val url = etServerUrl.text.toString().trim()
-            if (url.isEmpty()) {
-                Toast.makeText(this, "Ingresa la URL del servidor", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
+        <Button
+            android:id="@+id/btnCompartirAudio"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#1E3A8A"
+            android:text="Compartir audio (.mp3)"
+            android:textColor="#FFFFFF"
+            android:visibility="gone" />
 
-            guardarUrlActual()
-            iniciarConversion(uri, url)
-        }
-
-        btnCompartirSticker.setOnClickListener {
-            webpFile?.let { compartirArchivo(it, "image/webp") }
-        }
-
-        btnCompartirAudio.setOnClickListener {
-            mp3File?.let { compartirArchivo(it, "audio/mpeg") }
-        }
-    }
-
-    private fun guardarUrlActual() {
-        val url = etServerUrl.text.toString().trim().ifEmpty { defaultServerUrl }
-        getSharedPreferences(prefsName, MODE_PRIVATE)
-            .edit()
-            .putString(keyServerUrl, url)
-            .apply()
-    }
-
-    private fun ocultarBotonesCompartir() {
-        btnCompartirSticker.visibility = View.GONE
-        btnCompartirAudio.visibility = View.GONE
-        webpFile = null
-        mp3File = null
-    }
-
-    private fun iniciarConversion(uri: Uri, url: String) {
-        btnElegirVideo.isEnabled = false
-        btnConvertir.isEnabled = false
-        ocultarBotonesCompartir()
-        tvEstado.text = "Estado: preparando video y enviando..."
-        tvEstado.setTextColor(Color.parseColor("#FBBF24"))
-
-        Thread {
-            try {
-                val tempVideo = File(cacheDir, "input_video.mp4")
-                contentResolver.openInputStream(uri)?.use { input ->
-                    FileOutputStream(tempVideo).use { output ->
-                        input.copyTo(output)
-                    }
-                } ?: throw IOException("No se pudo leer el video seleccionado")
-
-                val modo = if (rbConAudio.isChecked) "con_audio" else "sin_audio"
-
-                val requestBody = MultipartBody.Builder()
-                    .setType(MultipartBody.FORM)
-                    .addFormDataPart("modo", modo)
-                    .addFormDataPart(
-                        "video",
-                        "video.mp4",
-                        tempVideo.asRequestBody("video/*".toMediaTypeOrNull())
-                    )
-                    .build()
-
-                val request = Request.Builder()
-                    .url(url)
-                    .addHeader("X-Clave-Secreta", claveSecreta)
-                    .post(requestBody)
-                    .build()
-
-                runOnUiThread {
-                    tvEstado.text = "Estado: procesando en la PC..."
-                }
-
-                client.newCall(request).enqueue(object : Callback {
-                    override fun onFailure(call: Call, e: IOException) {
-                        runOnUiThread {
-                            btnElegirVideo.isEnabled = true
-                            btnConvertir.isEnabled = true
-                            tvEstado.text = "Error de conexión: ${e.message}"
-                            tvEstado.setTextColor(Color.parseColor("#F87171"))
-                        }
-                    }
-
-                    override fun onResponse(call: Call, response: Response) {
-                        response.use { res ->
-                            val bodyStr = res.body?.string().orEmpty()
-                            if (!res.isSuccessful) {
-                                runOnUiThread {
-                                    btnElegirVideo.isEnabled = true
-                                    btnConvertir.isEnabled = true
-                                    tvEstado.text = "Error del servidor (${res.code}): $bodyStr"
-                                    tvEstado.setTextColor(Color.parseColor("#F87171"))
-                                }
-                                return
-                            }
-
-                            try {
-                                val json = JSONObject(bodyStr)
-                                val webpUrl = json.optString("webp_url", "")
-                                val mp3Url = json.optString("mp3_url", "")
-                                val baseUrl = extraerBaseUrl(url)
-
-                                val outDir = File(cacheDir, "resultados").apply { mkdirs() }
-
-                                if (webpUrl.isNotEmpty()) {
-                                    val fullWebpUrl = resolverUrl(baseUrl, webpUrl)
-                                    val targetWebp = File(outDir, "sticker_animado.webp")
-                                    descargarArchivo(fullWebpUrl, targetWebp)
-                                    webpFile = targetWebp
-                                }
-
-                                if (modo == "con_audio" && mp3Url.isNotEmpty()) {
-                                    val fullMp3Url = resolverUrl(baseUrl, mp3Url)
-                                    val targetMp3 = File(outDir, "audio_extraido.mp3")
-                                    descargarArchivo(fullMp3Url, targetMp3)
-                                    mp3File = targetMp3
-                                }
-
-                                runOnUiThread {
-                                    btnElegirVideo.isEnabled = true
-                                    btnConvertir.isEnabled = true
-                                    tvEstado.text = "Estado: conversión lista"
-                                    tvEstado.setTextColor(Color.parseColor("#34D399"))
-                                    if (webpFile != null) {
-                                        btnCompartirSticker.visibility = View.VISIBLE
-                                    }
-                                    if (mp3File != null) {
-                                        btnCompartirAudio.visibility = View.VISIBLE
-                                    }
-                                }
-                            } catch (ex: Exception) {
-                                runOnUiThread {
-                                    btnElegirVideo.isEnabled = true
-                                    btnConvertir.isEnabled = true
-                                    tvEstado.text = "Error leyendo respuesta: ${ex.message}"
-                                    tvEstado.setTextColor(Color.parseColor("#F87171"))
-                                }
-                            }
-                        }
-                    }
-                })
-            } catch (ex: Exception) {
-                runOnUiThread {
-                    btnElegirVideo.isEnabled = true
-                    btnConvertir.isEnabled = true
-                    tvEstado.text = "Error al preparar archivo: ${ex.message}"
-                    tvEstado.setTextColor(Color.parseColor("#F87171"))
-                }
-            }
-        }.start()
-    }
-
-    private fun extraerBaseUrl(fullUrl: String): String {
-        val idx = fullUrl.indexOf("/procesar")
-        return if (idx > 0) fullUrl.substring(0, idx) else fullUrl.trimEnd('/')
-    }
-
-    private fun resolverUrl(baseUrl: String, pathOrUrl: String): String {
-        return if (pathOrUrl.startsWith("http://") || pathOrUrl.startsWith("https://")) {
-            pathOrUrl
-        } else {
-            val cleanPath = if (pathOrUrl.startsWith("/")) pathOrUrl else "/$pathOrUrl"
-            "$baseUrl$cleanPath"
-        }
-    }
-
-    @Throws(IOException::class)
-    private fun descargarArchivo(fileUrl: String, destino: File) {
-        val req = Request.Builder()
-            .url(fileUrl)
-            .addHeader("X-Clave-Secreta", claveSecreta)
-            .build()
-
-        client.newCall(req).execute().use { res ->
-            if (!res.isSuccessful) {
-                throw IOException("Fallo descargando archivo (${res.code})")
-            }
-            val bytes = res.body?.bytes() ?: throw IOException("Respuesta vacía al descargar")
-            FileOutputStream(destino).use { fos ->
-                fos.write(bytes)
-            }
-        }
-    }
-
-    private fun compartirArchivo(file: File, mimeType: String) {
-        val uri = FileProvider.getUriForFile(
-            this,
-            "${applicationContext.packageName}.fileprovider",
-            file
-        )
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = mimeType
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        startActivity(Intent.createChooser(intent, "Compartir archivo"))
-    }
-}
+    </LinearLayout>
+</ScrollView>
