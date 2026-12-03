@@ -30,15 +30,15 @@ import java.util.concurrent.TimeUnit
 class MainActivity : AppCompatActivity() {
 
     private lateinit var etServerUrl: EditText
-    private lateinit var btnSeleccionar: Button
-    private lateinit var tvArchivo: TextView
-    private lateinit var rgModo: RadioGroup
+    private lateinit var btnElegirVideo: Button
+    private lateinit var tvArchivoSeleccionado: TextView
+    private lateinit var rgModoAudio: RadioGroup
     private lateinit var rbConAudio: RadioButton
     private lateinit var rbSinAudio: RadioButton
     private lateinit var btnConvertir: Button
     private lateinit var tvEstado: TextView
-    private lateinit var btnCompartirWebp: Button
-    private lateinit var btnCompartirMp3: Button
+    private lateinit var btnCompartirSticker: Button
+    private lateinit var btnCompartirAudio: Button
 
     private var videoUri: Uri? = null
     private var webpFile: File? = null
@@ -60,8 +60,8 @@ class MainActivity : AppCompatActivity() {
     ) { uri: Uri? ->
         if (uri != null) {
             videoUri = uri
-            tvArchivo.text = "Video listo para enviar"
-            tvArchivo.setTextColor(Color.parseColor("#E2E8F0"))
+            tvArchivoSeleccionado.text = "Video listo para enviar"
+            tvArchivoSeleccionado.setTextColor(Color.parseColor("#E2E8F0"))
             btnConvertir.isEnabled = true
             ocultarBotonesCompartir()
             tvEstado.text = "Estado: video seleccionado"
@@ -74,21 +74,21 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         etServerUrl = findViewById(R.id.etServerUrl)
-        btnSeleccionar = findViewById(R.id.btnSeleccionar)
-        tvArchivo = findViewById(R.id.tvArchivo)
-        rgModo = findViewById(R.id.rgModo)
+        btnElegirVideo = findViewById(R.id.btnElegirVideo)
+        tvArchivoSeleccionado = findViewById(R.id.tvArchivoSeleccionado)
+        rgModoAudio = findViewById(R.id.rgModoAudio)
         rbConAudio = findViewById(R.id.rbConAudio)
         rbSinAudio = findViewById(R.id.rbSinAudio)
         btnConvertir = findViewById(R.id.btnConvertir)
         tvEstado = findViewById(R.id.tvEstado)
-        btnCompartirWebp = findViewById(R.id.btnCompartirWebp)
-        btnCompartirMp3 = findViewById(R.id.btnCompartirMp3)
+        btnCompartirSticker = findViewById(R.id.btnCompartirSticker)
+        btnCompartirAudio = findViewById(R.id.btnCompartirAudio)
 
         val prefs = getSharedPreferences(prefsName, MODE_PRIVATE)
         val savedUrl = prefs.getString(keyServerUrl, defaultServerUrl) ?: defaultServerUrl
         etServerUrl.setText(savedUrl)
 
-        btnSeleccionar.setOnClickListener {
+        btnElegirVideo.setOnClickListener {
             guardarUrlActual()
             pickVideoLauncher.launch("video/*")
         }
@@ -110,11 +110,11 @@ class MainActivity : AppCompatActivity() {
             iniciarConversion(uri, url)
         }
 
-        btnCompartirWebp.setOnClickListener {
+        btnCompartirSticker.setOnClickListener {
             webpFile?.let { compartirArchivo(it, "image/webp") }
         }
 
-        btnCompartirMp3.setOnClickListener {
+        btnCompartirAudio.setOnClickListener {
             mp3File?.let { compartirArchivo(it, "audio/mpeg") }
         }
     }
@@ -128,14 +128,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun ocultarBotonesCompartir() {
-        btnCompartirWebp.visibility = View.GONE
-        btnCompartirMp3.visibility = View.GONE
+        btnCompartirSticker.visibility = View.GONE
+        btnCompartirAudio.visibility = View.GONE
         webpFile = null
         mp3File = null
     }
 
     private fun iniciarConversion(uri: Uri, url: String) {
-        btnSeleccionar.isEnabled = false
+        btnElegirVideo.isEnabled = false
         btnConvertir.isEnabled = false
         ocultarBotonesCompartir()
         tvEstado.text = "Estado: preparando video y enviando..."
@@ -175,7 +175,7 @@ class MainActivity : AppCompatActivity() {
                 client.newCall(request).enqueue(object : Callback {
                     override fun onFailure(call: Call, e: IOException) {
                         runOnUiThread {
-                            btnSeleccionar.isEnabled = true
+                            btnElegirVideo.isEnabled = true
                             btnConvertir.isEnabled = true
                             tvEstado.text = "Error de conexión: ${e.message}"
                             tvEstado.setTextColor(Color.parseColor("#F87171"))
@@ -187,7 +187,7 @@ class MainActivity : AppCompatActivity() {
                             val bodyStr = res.body?.string().orEmpty()
                             if (!res.isSuccessful) {
                                 runOnUiThread {
-                                    btnSeleccionar.isEnabled = true
+                                    btnElegirVideo.isEnabled = true
                                     btnConvertir.isEnabled = true
                                     tvEstado.text = "Error del servidor (${res.code}): $bodyStr"
                                     tvEstado.setTextColor(Color.parseColor("#F87171"))
@@ -218,20 +218,20 @@ class MainActivity : AppCompatActivity() {
                                 }
 
                                 runOnUiThread {
-                                    btnSeleccionar.isEnabled = true
+                                    btnElegirVideo.isEnabled = true
                                     btnConvertir.isEnabled = true
                                     tvEstado.text = "Estado: conversión lista"
                                     tvEstado.setTextColor(Color.parseColor("#34D399"))
                                     if (webpFile != null) {
-                                        btnCompartirWebp.visibility = View.VISIBLE
+                                        btnCompartirSticker.visibility = View.VISIBLE
                                     }
                                     if (mp3File != null) {
-                                        btnCompartirMp3.visibility = View.VISIBLE
+                                        btnCompartirAudio.visibility = View.VISIBLE
                                     }
                                 }
                             } catch (ex: Exception) {
                                 runOnUiThread {
-                                    btnSeleccionar.isEnabled = true
+                                    btnElegirVideo.isEnabled = true
                                     btnConvertir.isEnabled = true
                                     tvEstado.text = "Error leyendo respuesta: ${ex.message}"
                                     tvEstado.setTextColor(Color.parseColor("#F87171"))
@@ -242,7 +242,7 @@ class MainActivity : AppCompatActivity() {
                 })
             } catch (ex: Exception) {
                 runOnUiThread {
-                    btnSeleccionar.isEnabled = true
+                    btnElegirVideo.isEnabled = true
                     btnConvertir.isEnabled = true
                     tvEstado.text = "Error al preparar archivo: ${ex.message}"
                     tvEstado.setTextColor(Color.parseColor("#F87171"))
