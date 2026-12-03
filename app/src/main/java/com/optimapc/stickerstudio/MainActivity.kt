@@ -63,7 +63,7 @@ class MainActivity : AppCompatActivity() {
             tvArchivoSeleccionado.text = "Video listo para enviar"
             tvArchivoSeleccionado.setTextColor(Color.parseColor("#E2E8F0"))
             btnConvertir.isEnabled = true
-            ocultarBotonesCompartir()
+            ocultarBotonesResultado()
             tvEstado.text = "Estado: video seleccionado"
             tvEstado.setTextColor(Color.parseColor("#93C5FD"))
         }
@@ -111,11 +111,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnCompartirSticker.setOnClickListener {
-            webpFile?.let { compartirArchivo(it, "image/webp") }
+            webpFile?.let { enviarStickerAWhatsApp(it) }
         }
 
         btnCompartirAudio.setOnClickListener {
-            mp3File?.let { compartirArchivo(it, "audio/mpeg") }
+            mp3File?.let { compartirArchivoSeguro(it, "audio/mpeg") }
         }
     }
 
@@ -127,7 +127,7 @@ class MainActivity : AppCompatActivity() {
             .apply()
     }
 
-    private fun ocultarBotonesCompartir() {
+    private fun ocultarBotonesResultado() {
         btnCompartirSticker.visibility = View.GONE
         btnCompartirAudio.visibility = View.GONE
         webpFile = null
@@ -137,7 +137,7 @@ class MainActivity : AppCompatActivity() {
     private fun iniciarConversion(uri: Uri, url: String) {
         btnElegirVideo.isEnabled = false
         btnConvertir.isEnabled = false
-        ocultarBotonesCompartir()
+        ocultarBotonesResultado()
         tvEstado.text = "Estado: preparando video y enviando..."
         tvEstado.setTextColor(Color.parseColor("#FBBF24"))
 
@@ -202,32 +202,40 @@ class MainActivity : AppCompatActivity() {
                                 val baseUrl = extraerBaseUrl(url)
 
                                 val outDir = File(cacheDir, "resultados").apply { mkdirs() }
+                                var stickerListo: File? = null
+                                var audioListo: File? = null
 
                                 if (webpUrl.isNotEmpty()) {
                                     val fullWebpUrl = resolverUrl(baseUrl, webpUrl)
                                     val targetWebp = File(outDir, "sticker_animado.webp")
                                     descargarArchivo(fullWebpUrl, targetWebp)
-                                    webpFile = targetWebp
+                                    stickerListo = targetWebp
                                 }
 
                                 if (modo == "con_audio" && mp3Url.isNotEmpty()) {
                                     val fullMp3Url = resolverUrl(baseUrl, mp3Url)
                                     val targetMp3 = File(outDir, "audio_extraido.mp3")
                                     descargarArchivo(fullMp3Url, targetMp3)
-                                    mp3File = targetMp3
+                                    audioListo = targetMp3
                                 }
+
+                                webpFile = stickerListo
+                                mp3File = audioListo
 
                                 runOnUiThread {
                                     btnElegirVideo.isEnabled = true
                                     btnConvertir.isEnabled = true
-                                    tvEstado.text = "Estado: conversión lista"
+                                    tvEstado.text = "Estado: sticker listo, abriendo WhatsApp..."
                                     tvEstado.setTextColor(Color.parseColor("#34D399"))
-                                    if (webpFile != null) {
+
+                                    if (stickerListo != null) {
                                         btnCompartirSticker.visibility = View.VISIBLE
                                     }
-                                    if (mp3File != null) {
+                                    if (audioListo != null) {
                                         btnCompartirAudio.visibility = View.VISIBLE
                                     }
+
+                                    stickerListo?.let { enviarStickerAWhatsApp(it) }
                                 }
                             } catch (ex: Exception) {
                                 runOnUiThread {
@@ -283,17 +291,82 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun compartirArchivo(file: File, mimeType: String) {
-        val uri = FileProvider.getUriForFile(
+    private fun obtenerUriSegura(file: File): Uri {
+        return FileProvider.getUriForFile(
             this,
             "${applicationContext.packageName}.fileprovider",
             file
         )
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = mimeType
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+
+    private fun enviarStickerAWhatsApp(file: File) {
+        try {
+            if (!file.exists() || file.length() == 0L) {
+                Toast.makeText(this, "El sticker no se generó correctamente", Toast.LENGTH_SHORT).show()
+                return
+            }
+
+            val uri = obtenerUriSegura(file)
+            val packages = listOf("com.whatsapp", "com.whatsapp.w4b")
+
+            for (pkg in packages) {
+                val packIntent = Intent("com.whatsapp.intent.action.ENABLE_STICKER_PACK").apply {
+                    setPackage(pkg)
+                    putExtra("sticker_pack_id", "stickerstudio_pack_1")
+                    putExtra("sticker_pack_name", "StickerStudio")
+                    putExtra("sticker_pack_publisher", "OptimaPC.Tech")
+                    putExtra("tray_image_uri", uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                if (packIntent.resolveActivity(packageManager) != null) {
+                    startActivity(packIntent)
+                    tvEstado.text = "Estado: paquete enviado a WhatsApp"
+                    return
+                }
+            }
+
+            // Respaldo seguro para que no crashee si el intent de paquete no abre
+            val fallbackIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "image/webp"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+
+            val whatsappSend = packages.firstOrNull { pkg ->
+                fallbackIntent.setPackage(pkg)
+                fallbackIntent.resolveActivity(packageManager) != null
+            }
+
+            if (whatsappSend != null) {
+                fallbackIntent.setPackage(whatsappSend)
+                startActivity(fallbackIntent)
+            } else {
+                fallbackIntent.setPackage(null)
+                startActivity(Intent.createChooser(fallbackIntent, "Abrir sticker en WhatsApp"))
+            }
+            tvEstado.text = "Estado: sticker listo para añadir en WhatsApp"
+        } catch (ex: Exception) {
+            tvEstado.text = "No se pudo abrir WhatsApp: ${ex.message}"
+            tvEstado.setTextColor(Color.parseColor("#F87171"))
+            Toast.makeText(this, "Error al abrir WhatsApp: ${ex.message}", Toast.LENGTH_LONG).show()
         }
-        startActivity(Intent.createChooser(intent, "Compartir archivo"))
+    }
+
+    private fun compartirArchivoSeguro(file: File, mimeType: String) {
+        try {
+            if (!file.exists() || file.length() == 0L) {
+                Toast.makeText(this, "El archivo de audio no está disponible", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val uri = obtenerUriSegura(file)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = mimeType
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(intent, "Compartir audio"))
+        } catch (ex: Exception) {
+            Toast.makeText(this, "Error al compartir audio: ${ex.message}", Toast.LENGTH_LONG).show()
+        }
     }
 }
