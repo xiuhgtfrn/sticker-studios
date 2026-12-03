@@ -18,9 +18,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:gravity="center"
-            android:text="Elegir archivo de video a convertir a sticker con audio"
+            android:text="StickerStudio • Video a Sticker"
             android:textColor="#FFFFFF"
-            android:textSize="21sp"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <TextView
@@ -99,7 +99,7 @@
             android:layout_marginTop="20dp"
             android:backgroundTint="#2563EB"
             android:enabled="false"
-            android:text="Empezar conversión"
+            android:text="Crear sticker y abrir WhatsApp"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -119,9 +119,10 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="16dp"
-            android:backgroundTint="#0F766E"
-            android:text="Compartir sticker (.webp)"
+            android:backgroundTint="#16A34A"
+            android:text="Agregar a paquete de WhatsApp"
             android:textColor="#FFFFFF"
+            android:textStyle="bold"
             android:visibility="gone" />
 
         <Button
@@ -130,7 +131,7 @@
             android:layout_height="52dp"
             android:layout_marginTop="10dp"
             android:backgroundTint="#1E3A8A"
-            android:text="Compartir audio (.mp3)"
+            android:text="Compartir audio listo (.mp3)"
             android:textColor="#FFFFFF"
             android:visibility="gone" />
 
